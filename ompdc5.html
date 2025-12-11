@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sariaya OMPDC Field Data System</title>
+<style>
+    /* Base */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f7; padding: 10px; color: #003366; }
+    h2 { background: #003366; color: white; padding: 12px; border-radius: 8px; text-align: center; font-size: 18px; }
+    #container { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); margin-top: 10px; }
+    #cameraInput { width: 100%; padding: 10px; margin-bottom: 15px; font-size: 16px; border-radius: 6px; border: 1px solid #003366; cursor: pointer; }
+    #photoPreview { width: 100%; max-height: 400px; object-fit: contain; border: 2px solid #003366; border-radius: 10px; margin-bottom: 15px; display: none; }
+    #loading { font-weight: bold; font-size: 16px; color: #003366; text-align: center; display: none; margin-bottom: 10px; }
+    .section { margin-top: 15px; }
+    .label { font-weight: bold; margin-bottom: 5px; display: block; }
+    #datetime, #coords, #address, #hazards { font-size: 15px; word-wrap: break-word; }
+    /* Hazard Colors */
+    .hazard-high { color: red; font-weight: bold; }
+    .hazard-moderate { color: orange; font-weight: bold; }
+    .hazard-low { color: green; font-weight: bold; }
+    .hazard-unknown { color: gray; font-weight: bold; }
+    input[type="file"] { -webkit-appearance: none; -moz-appearance: none; appearance: none; }
+    #downloadBtn { background: #003366; color: white; border: none; padding: 10px 15px; font-size: 16px; border-radius: 6px; cursor: pointer; margin-top: 10px; width: 100%; }
+    #downloadBtn:hover { background: #0055aa; }
+</style>
+</head>
+<body>
+
+<h2>Municipality of Sariaya – OMPDC Field Assessment System</h2>
+
+<div id="container">
+    <input type="file" id="cameraInput" accept="image/*" capture="camera">
+    <p id="loading">Loading… Please wait.</p>
+    <img id="photoPreview" src="" alt="Captured Photo">
+
+    <div class="section">
+        <span class="label">Date & Time:</span>
+        <div id="datetime">--</div>
+    </div>
+
+    <div class="section">
+        <span class="label">Coordinates:</span>
+        <div id="coords">--</div>
+    </div>
+
+    <div class="section">
+        <span class="label">Address:</span>
+        <div id="address">--</div>
+    </div>
+
+    <div class="section">
+        <span class="label">Hazard Susceptibility:</span>
+        <div id="hazards">--</div>
+    </div>
+
+    <button id="downloadBtn">Download as DOCX</button>
+</div>
+
+<!-- DOCX Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.3.0/docx.umd.js"></script>
+
+<script>
+// ----------------- HAZARD DATA -----------------
+const hazardData = {
+   "antipolo":{Landslide:"Moderate",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"balubal":{Landslide:"Low",Earthquake:"Moderate",Flooding:"Moderate",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"bignay 1":{Landslide:"Low",Earthquake:"Moderate",Flooding:"Moderate",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"bignay 2":{Landslide:"Low",Earthquake:"Moderate",Flooding:"High",Groundshaking:"Moderate",Liquefaction:"High",StormSurge:"Low"},
+"bucal":{Landslide:"Moderate",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"canda":{Landslide:"Low",Earthquake:"Moderate",Flooding:"Moderate",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"castanas":{Landslide:"Low",Earthquake:"Moderate",Flooding:"High",Groundshaking:"Moderate",Liquefaction:"High",StormSurge:"Low"},
+"concepcion 1":{Landslide:"Low",Earthquake:"Moderate",Flooding:"High",Groundshaking:"Moderate",Liquefaction:"High",StormSurge:"Low"},
+"concepcion banahaw":{Landslide:"Low",Earthquake:"Moderate",Flooding:"High",Groundshaking:"Moderate",Liquefaction:"High",StormSurge:"Low"},
+"concepcion palasan":{Landslide:"Low",Earthquake:"Moderate",Flooding:"High",Groundshaking:"Moderate",Liquefaction:"High",StormSurge:"Low"},
+"concepcion pinagbakuran":{Landslide:"Low",Earthquake:"Moderate",Flooding:"Moderate",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"gibanga":{Landslide:"Moderate",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"guisguis san roque":{Landslide:"High",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"guisguis talon":{Landslide:"Moderate",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"janagdong 1":{Landslide:"Moderate",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"janagdong 2":{Landslide:"Low",Earthquake:"Moderate",Flooding:"Moderate",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"limbon":{Landslide:"High",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"lutucan 1":{Landslide:"High",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"lutucan bata":{Landslide:"Moderate",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"lutucan malabag":{Landslide:"Moderate",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"mamala 1":{Landslide:"High",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"mamala 2":{Landslide:"High",Earthquake:"High",Flooding:"Low",Groundshaking:"High",Liquefaction:"Low",StormSurge:"Low"},
+"manggalang 1":{Landslide:"Low",Earthquake:"Moderate",Flooding:"High",Groundshaking:"Moderate",Liquefaction:"High",StormSurge:"Low"},
+"manggalang bantilan":{Landslide:"Low",Earthquake:"Moderate",Flooding:"Moderate",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"manggalang kiling":{Landslide:"Low",Earthquake:"Moderate",Flooding:"Moderate",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"manggalang tulo-tulo":{Landslide:"Low",Earthquake:"Moderate",Flooding:"Moderate",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"montecillo":{Landslide:"Low",Earthquake:"Moderate",Flooding:"Moderate",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"morong":{Landslide:"High",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"pili":{Landslide:"High",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"barangay 1 (pob.)":{Landslide:"Low",Earthquake:"High",Flooding:"High",Groundshaking:"High",Liquefaction:"High",StormSurge:"Low"},
+"barangay 2 (pob.)":{Landslide:"Low",Earthquake:"High",Flooding:"Moderate",Groundshaking:"High",Liquefaction:"High",StormSurge:"Low"},
+"barangay 3 (pob.)":{Landslide:"Low",Earthquake:"High",Flooding:"High",Groundshaking:"High",Liquefaction:"High",StormSurge:"Low"},
+"barangay 4 (pob.)":{Landslide:"Low",Earthquake:"High",Flooding:"Moderate",Groundshaking:"High",Liquefaction:"High",StormSurge:"Low"},
+"barangay 5 (pob.)":{Landslide:"Low",Earthquake:"High",Flooding:"High",Groundshaking:"High",Liquefaction:"High",StormSurge:"Low"},
+"barangay 6 (pob.)":{Landslide:"Low",Earthquake:"High",Flooding:"High",Groundshaking:"High",Liquefaction:"High",StormSurge:"Low"},
+"sampaloc 1":{Landslide:"Low",Earthquake:"Moderate",Flooding:"High",Groundshaking:"Moderate",Liquefaction:"High",StormSurge:"Low"},
+"sampaloc 2":{Landslide:"Low",Earthquake:"Moderate",Flooding:"High",Groundshaking:"Moderate",Liquefaction:"High",StormSurge:"Low"},
+"sampaloc bogon":{Landslide:"Low",Earthquake:"Moderate",Flooding:"High",Groundshaking:"Moderate",Liquefaction:"High",StormSurge:"Low"},
+"sampaloc santo cristo":{Landslide:"Low",Earthquake:"High",Flooding:"High",Groundshaking:"High",Liquefaction:"High",StormSurge:"Low"},
+"talaan aplaya":{Landslide:"Moderate",Earthquake:"Moderate",Flooding:"Moderate",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"High"},
+"talaan pantoc":{Landslide:"High",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"tumbaga 1":{Landslide:"Moderate",Earthquake:"Moderate",Flooding:"Low",Groundshaking:"Moderate",Liquefaction:"Low",StormSurge:"Low"},
+"tumbaga 2":{Landslide:"Unknown",Earthquake:"Moderate",Flooding:"Unknown",Groundshaking:"Moderate",Liquefaction:"Unknown",StormSurge:"Low"}
+};
+
+// ----------------- NORMALIZE FUNCTION -----------------
+function normalizeName(str) { return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+
+// ----------------- CAMERA -----------------
+let latestImageData = ""; // store base64
+document.getElementById("cameraInput").addEventListener("change", function (e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    document.getElementById("loading").style.display = "block";
+    document.getElementById("photoPreview").style.display = "none";
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        latestImageData = event.target.result;
+        document.getElementById("photoPreview").src = latestImageData;
+        document.getElementById("photoPreview").style.display = "block";
+        document.getElementById("loading").style.display = "none";
+    };
+    reader.readAsDataURL(file);
+
+    getLocation();
+});
+
+// ----------------- LOCATION -----------------
+let latestCoords = {};
+function getLocation() { navigator.geolocation.getCurrentPosition(success, error, { enableHighAccuracy: true }); }
+function error() { document.getElementById("coords").innerText = "Location unavailable"; }
+async function success(position) {
+    latestCoords = { lat: position.coords.latitude, lng: position.coords.longitude };
+    document.getElementById("coords").innerText = `Latitude: ${latestCoords.lat}\nLongitude: ${latestCoords.lng}`;
+    updateDateTime();
+    reverseGeocode(latestCoords.lat, latestCoords.lng);
+}
+
+// ----------------- DATE/TIME -----------------
+let latestDateTime = "";
+function updateDateTime() {
+    const now = new Date();
+    let yyyy = now.getFullYear();
+    let mm = String(now.getMonth() + 1).padStart(2, '0');
+    let dd = String(now.getDate()).padStart(2, '0');
+    let hh = now.getHours();
+    let min = String(now.getMinutes()).padStart(2, '0');
+    let ampm = hh >= 12 ? 'PM' : 'AM';
+    hh = hh % 12;
+    hh = hh ? hh : 12; 
+    hh = String(hh).padStart(2, '0');
+    latestDateTime = `${yyyy}-${mm}-${dd} ${hh}:${min} ${ampm}`;
+    document.getElementById("datetime").innerText = latestDateTime;
+}
+
+// ----------------- ADDRESS + BARANGAY -----------------
+let latestBarangay = "";
+let latestFullAddress = "";
+async function reverseGeocode(lat, lng) {
+    try {
+        let response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`);
+        let data = await response.json();
+        let addr = data.address || {};
+        let barangay = addr.suburb || addr.village || addr.neighbourhood || "";
+        latestBarangay = normalizeName(barangay);
+        latestFullAddress = barangay ? `Brgy. ${barangay}, Sariaya, Quezon, Philippines` : "Sariaya, Quezon, Philippines";
+        document.getElementById("address").innerText = latestFullAddress;
+        displayHazards(latestBarangay);
+    } catch {
+        document.getElementById("address").innerText = "Address unavailable";
+        document.getElementById("hazards").innerText = "Hazard data unavailable";
+    }
+}
+
+// ----------------- HAZARD SEARCH WITH COLORS -----------------
+let latestHazardText = "";
+function displayHazards(barangay) {
+    if (hazardData[barangay]) {
+        let h = hazardData[barangay];
+        latestHazardText = `
+Earthquake: ${h.Earthquake}
+Ground Shaking: ${h.Groundshaking}
+Liquefaction: ${h.Liquefaction}
+Flooding: ${h.Flooding}
+Landslide: ${h.Landslide}
+Storm Surge: ${h.StormSurge}
+        `;
+        document.getElementById("hazards").innerText = latestHazardText;
+    } else {
+        latestHazardText = "Hazard data unavailable for this barangay.";
+        document.getElementById("hazards").innerText = latestHazardText;
+    }
+}
+
+// ----------------- DOCX EXPORT -----------------
+document.getElementById("exportBtn").addEventListener("click",async()=>{
+    const {Document,Packer,Paragraph,TextRun,Media,Table,TableRow,TableCell,WidthType} = docx;
+    const doc=new Document();
+    const content=[
+        new Paragraph({text:"Municipality of Sariaya – OMPDC Field Assessment",bold:true}),
+        new Paragraph(""),
+        new Paragraph(`Date & Time: ${currentDateTime}`),
+        new Paragraph(`Coordinates: Latitude ${currentLat}, Longitude ${currentLng}`),
+        new Paragraph(`Address: ${currentAddress}`),
+        new Paragraph("Hazard Susceptibility:"),
+    ];
+
+    if(Object.keys(currentHazards).length>0){
+        const rows=[];
+        for(let key in currentHazards){
+            rows.push(new TableRow({
+                children:[
+                    new TableCell({children:[new Paragraph(key)]}),
+                    new TableCell({children:[new Paragraph(currentHazards[key])]})
+                ]
+            }));
+        }
+        content.push(new Table({
+            rows:rows,
+            width:{size:100,type:WidthType.PERCENTAGE}
+        }));
+    }
+
+    if(capturedImage){
+        const res=await fetch(capturedImage);
+        const blob=await res.blob();
+        const arrayBuffer=await blob.arrayBuffer();
+        content.push(new Paragraph({children:[Media.addImage(doc,arrayBuffer,400,300)]}));
+    }
+
+    doc.addSection({children:content});
+    let filename=document.getElementById("filename").value.trim()||`OMPDC_${currentDateTime.replace(/[: ]/g,"_")}.docx`;
+    Packer.toBlob(doc).then(blob=>{
+        const link=document.createElement("a");
+        link.href=URL.createObjectURL(blob);
+        link.download=filename;
+        link.click();
+    });
+});
+
+</script>
+
+</body>
+</html>
